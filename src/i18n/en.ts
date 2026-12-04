@@ -49,7 +49,7 @@ const TERMS_PRIVACY: TermsDoc = {
         '3. Providing core features: team registration, team card listing, match requests and acceptance',
         '4. When a match is made, the admin creates a KakaoTalk group chat for both teams and invites the members (contacts are used only for this purpose)',
         '5. Delivering notices, handling inquiries and reports, and mediating disputes',
-        '6. Statistical analysis for service improvement (processed in a non-identifiable form)',
+        '6. Service improvement and advertising proposals. Visit dates and visible screen time are associated with signed-in member IDs. The dashboard shows aggregated audience counts and durations by gender and school.',
       ],
     },
     {

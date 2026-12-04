@@ -15,6 +15,8 @@ const opponent = {
 };
 const readRpcs = new Set(['get_home_stats', 'get_home_teams', 'get_member_photos', 'get_home_advertising', 'unhandled_notification_count']);
 export function fixtureResponse(path, method, fixture) {
+  // Sink only the audience pulse in this isolated browser fixture; no persistence.
+  if (method === 'POST' && path.endsWith('/rpc/record_audience_visit')) return { status: 204 };
   if (method === 'OPTIONS') return { status: 204 };
   if (method !== 'GET' && !(method === 'POST' && path.includes('/rpc/') && readRpcs.has(path.split('/').at(-1)))) {
     return { status: 405, data: {message:'Writes are disabled in the upgrade fixture'} };

@@ -953,3 +953,22 @@ for (const target of [
     await expect(page.getByText('Unexpected Application Error!', { exact: true })).toHaveCount(0);
   });
 }
+
+test('administrator compares daily audience segments and periods', async ({ page }) => {
+  await mockApi(page, { signedIn: true, admin: true });
+  await stubRpc(page, 'admin_audience_daily', ({p_days}) => ({ body: [
+    { day:'2026-12-05', segment:'all', label:'전체', visitors:9, mean_seconds:72, median_seconds:30 },
+    { day:'2026-12-05', segment:'school', label:'한림대', visitors:3, mean_seconds:65, median_seconds:40 },
+    { day:'2026-12-05', segment:'gender', label:'female', visitors:5, mean_seconds:80, median_seconds:50 },
+    ...(p_days === 30 ? [{ day:'2026-11-15', segment:'gender', label:'female', visitors:2, mean_seconds:20, median_seconds:20 }] : []),
+  ] }));
+  await page.goto('/admin');
+  const panel = page.getByRole('region', { name:'방문 회원과 체류시간' });
+  await expect(panel.getByRole('cell', {name:'9명'})).toBeVisible();
+  await panel.getByLabel('분류').selectOption('school');
+  await expect(panel.getByRole('row').filter({hasText:'한림대'})).toContainText('1분 5초');
+  await panel.getByLabel('분류').selectOption('gender');
+  await expect(panel.getByRole('row').filter({hasText:'여성'})).toContainText('5명');
+  await panel.getByLabel('기간').selectOption('30');
+  await expect(panel.getByRole('cell', {name:'2026-11-15'})).toBeVisible();
+});

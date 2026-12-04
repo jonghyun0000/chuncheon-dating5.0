@@ -1,3 +1,4 @@
+import AdminAudience from '@/features/audience/AdminAudience';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BellRing, ChevronRight, TriangleAlert, UserMinus, UsersRound } from 'lucide-react';
@@ -77,6 +78,8 @@ export default function AdminDashboardPage() {
           </p>
         </div>
       )}
+
+      <AdminAudience />
 
       {/* 성별 팀 현황 */}
       <h2 className="mt-6 flex items-center gap-1.5 text-sm font-semibold text-zinc-500">
