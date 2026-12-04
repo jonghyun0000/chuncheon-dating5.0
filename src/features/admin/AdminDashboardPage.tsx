@@ -80,6 +80,7 @@ export default function AdminDashboardPage() {
       )}
 
       <AdminAudience />
+      <Link to="/admin/audience" className="btn-ghost mt-2">방문 분석 및 PDF 리포트 <ChevronRight size={16} /></Link>
 
       {/* 성별 팀 현황 */}
       <h2 className="mt-6 flex items-center gap-1.5 text-sm font-semibold text-zinc-500">
