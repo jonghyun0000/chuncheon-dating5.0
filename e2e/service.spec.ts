@@ -972,3 +972,41 @@ test('administrator compares daily audience segments and periods', async ({ page
   await panel.getByLabel('기간').selectOption('30');
   await expect(panel.getByRole('cell', {name:'2026-11-15'})).toBeVisible();
 });
+
+test('advertiser report downloads a PDF for the selected dates and handles an empty period', async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(new Date('2026-12-20T02:00:00Z'));
+  await mockApi(page, {signedIn:true, admin:true});
+  const cutoff = '2026-12-10';
+  let empty = false;
+  await stubRpc(page, 'admin_audience_report', ({p_from, p_through}) => {
+    expect(p_from).toBe('2026-12-05');
+    expect(p_through).toBe(cutoff);
+    return { body: {
+      visitors: empty ? 0 : 20, mean_seconds:empty ? null : 125, median_seconds:empty ? null : 75, generated_at:'2026-12-10T09:15:00Z',
+      segments: empty ? [] : [
+        {category:'gender',label:'female',visitors:12},{category:'gender',label:'male',visitors:8},
+        ...['강원대','한림대','성심대','춘교대','송곡대'].map((label,i) => ({category:'school',label,visitors:[7,6,4,2,1][i]})),
+      ],
+    }};
+  });
+  await page.goto('/admin');
+  const form = page.getByRole('region', {name:'광고주용 방문 리포트'});
+  await form.getByLabel('시작일').fill('2026-12-05');
+  await form.getByLabel('시작일').fill('2026-01-01');
+  const button = form.getByRole('button', {name:'PDF 다운로드'});
+  await expect(button).toBeDisabled();
+  await form.getByLabel('시작일').fill('2026-12-05');
+  await form.getByLabel('종료일').fill(cutoff);
+  const downloadEvent = page.waitForEvent('download');
+  await button.click();
+  const file = await downloadEvent;
+  expect(file.suggestedFilename()).toBe('춘천과팅_방문리포트_2026-12-05_2026-12-10.pdf');
+  const path = testInfo.outputPath('advertiser-report.pdf');
+  await file.saveAs(path);
+  expect(readFileSync(path).subarray(0,5).toString()).toBe('%PDF-');
+  empty = true;
+  const emptyDownload = page.waitForEvent('download');
+  await button.click();
+  await (await emptyDownload).saveAs(testInfo.outputPath('empty-report.pdf'));
+  await expect(form.getByRole('status')).toContainText('방문 기록이 없는 기간');
+});
