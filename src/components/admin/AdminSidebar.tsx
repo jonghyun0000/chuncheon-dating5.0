@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   BellRing,
+  ChartColumn,
   IdCard,
   LayoutDashboard,
   Megaphone,
@@ -27,6 +28,7 @@ const items: Item[] = [
   { to: '/admin',              label: (t) => t.admin.navDashboard,     Icon: LayoutDashboard, end: true },
   { to: '/admin/notifications', label: (t) => t.admin.navNotifications, Icon: BellRing,        badge: true },
   { to: '/admin/users',        label: (t) => t.admin.navUsers,         Icon: Users },
+  { to: '/admin/audience',     label: () => '방문 분석', Icon: ChartColumn },
   { to: '/admin/verification', label: (t) => t.admin.navVerification,  Icon: IdCard },
   { to: '/admin/photos',       label: () => '팀원 사진', Icon: IdCard },
   { to: '/admin/teams',        label: (t) => t.admin.navTeams,         Icon: UsersRound },

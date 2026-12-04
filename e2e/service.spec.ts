@@ -978,10 +978,10 @@ test('advertiser report downloads a PDF for the selected dates and handles an em
   const cutoff = '2026-12-05';
   let empty = false;
   await stubRpc(page, 'admin_audience_report', ({p_from, p_through}) => {
-    expect(p_from).toBe('2026-12-05');
-    expect(p_through).toBe(cutoff);
+    empty = p_from === '2026-12-04' && p_through === cutoff;
     return { body: {
       visitors: empty ? 0 : 20, mean_seconds:empty ? null : 125, median_seconds:empty ? null : 75, generated_at:'2026-12-05T02:00:00Z',
+      daily: empty ? [] : [{day:cutoff,visitors:20,mean_seconds:125,median_seconds:75}],
       segments: empty ? [] : [
         {category:'gender',label:'female',visitors:12},{category:'gender',label:'male',visitors:8},
         ...['강원대','한림대','성심대','춘교대','송곡대'].map((label,i) => ({category:'school',label,visitors:[7,6,4,2,1][i]})),
@@ -989,13 +989,18 @@ test('advertiser report downloads a PDF for the selected dates and handles an em
     }};
   });
   await page.goto('/admin');
-  const form = page.getByRole('region', {name:'광고주용 방문 리포트'});
+  await page.getByRole('link', {name:'방문 분석 및 PDF 리포트'}).click();
+  await expect(page).toHaveURL(/\/admin\/audience$/);
+  const form = page.getByRole('region', {name:'방문 분석'});
   await form.getByLabel('시작일').fill('2026-12-05');
   await form.getByLabel('시작일').fill('2026-01-01');
   const button = form.getByRole('button', {name:'PDF 다운로드'});
   await expect(button).toBeDisabled();
   await form.getByLabel('시작일').fill('2026-12-05');
   await form.getByLabel('종료일').fill(cutoff);
+  await expect(form.getByText('12명 · 60.0%')).toBeVisible();
+  await form.getByLabel('일별 추이 지표').selectOption('mean_seconds');
+  await expect(form.locator('ol')).toContainText('2분 5초');
   const downloadEvent = page.waitForEvent('download');
   await button.click();
   const file = await downloadEvent;
@@ -1003,7 +1008,8 @@ test('advertiser report downloads a PDF for the selected dates and handles an em
   const path = testInfo.outputPath('advertiser-report.pdf');
   await file.saveAs(path);
   expect(readFileSync(path).subarray(0,5).toString()).toBe('%PDF-');
-  empty = true;
+  await form.getByLabel('시작일').fill('2026-12-04');
+  await expect(form.getByText('표시할 날짜가 없습니다.')).toBeVisible();
   const emptyDownload = page.waitForEvent('download');
   await button.click();
   await (await emptyDownload).saveAs(testInfo.outputPath('empty-report.pdf'));

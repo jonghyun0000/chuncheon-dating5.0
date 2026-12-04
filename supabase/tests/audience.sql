@@ -38,10 +38,11 @@ WITH k AS (SELECT (now() AT TIME ZONE 'Asia/Seoul')::date AS d),
 SELECT test_support.assert((SELECT r @> '{"visitors":3,"mean_seconds":50,"median_seconds":30,
  "segments":[{"category":"gender","label":"male","visitors":1},{"category":"gender","label":"female","visitors":2},
  {"category":"school","label":"강원대","visitors":1},{"category":"school","label":"한림대","visitors":2}]}'
- AND jsonb_array_length(r->'segments')=4 FROM result),'returning member and zero seconds');
+ AND jsonb_array_length(r->'segments')=4 AND jsonb_array_length(r->'daily')=3
+ AND (r->'daily'->2) @> '{"visitors":2,"mean_seconds":40,"median_seconds":40}' FROM result),'returning member and zero seconds');
 WITH k AS (SELECT (now() AT TIME ZONE 'Asia/Seoul')::date AS d)
 SELECT test_support.assert(public.admin_audience_report(d-8,d-8) @>
- '{"visitors":0,"mean_seconds":null,"median_seconds":null,"segments":[]}', 'empty period') FROM k;
+ '{"visitors":0,"mean_seconds":null,"median_seconds":null,"segments":[],"daily":[]}', 'empty period') FROM k;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
 SELECT test_support.expect_denied('SELECT public.admin_audience_report(current_date-1,current_date)');
 RESET ROLE;

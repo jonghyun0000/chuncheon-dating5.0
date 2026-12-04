@@ -1,20 +1,7 @@
 import { jsPDF } from 'jspdf';
 import fontUrl from './assets/report-ko.ttf?url';
 
-export type AudienceReport = {
-  visitors: number;
-  mean_seconds: number | null;
-  median_seconds: number | null;
-  generated_at: string;
-  segments: { category: 'gender' | 'school'; label: string; visitors: number }[];
-};
-
-function duration(seconds: number | null) {
-  if (seconds === null) return '—';
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(seconds % 3600 / 60);
-  return (hours ? hours + '시간 ' : '') + minutes + '분 ' + seconds % 60 + '초';
-}
+import { duration, type AudienceReport } from './report';
 
 export async function saveAdvertiserPdf(report: AudienceReport, from: string, through: string) {
   const response = await fetch(fontUrl);

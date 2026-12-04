@@ -12,12 +12,18 @@ BEGIN
     RAISE EXCEPTION 'select 1 to 90 days through today' USING ERRCODE = '22023';
   END IF;
 
-  WITH members AS (
+  WITH observed AS (
+    SELECT m.day, m.member_id, m.gender, m.school, m.visible_seconds
+    FROM audience.member_days m WHERE m.day BETWEEN p_from AND p_through
+  ), members AS (
     SELECT DISTINCT ON (m.member_id) m.member_id, m.gender, m.school,
       sum(m.visible_seconds) OVER (PARTITION BY m.member_id) AS seconds
-    FROM audience.member_days m
-    WHERE m.day BETWEEN p_from AND p_through
+    FROM observed m
     ORDER BY m.member_id, m.day DESC
+  ), daily AS (
+    SELECT day, count(*) AS visitors, round(avg(visible_seconds)) AS mean_seconds,
+      round((percentile_cont(0.5) WITHIN GROUP (ORDER BY visible_seconds))::numeric) AS median_seconds
+    FROM observed GROUP BY day
   ), segments AS (
     SELECT category, label, count(*) AS n
     FROM members m
@@ -28,6 +34,7 @@ BEGIN
     'visitors', count(*), 'mean_seconds', round(avg(seconds)),
     'median_seconds', round((percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds))::numeric),
     'generated_at', now(),
+    'daily', (SELECT coalesce(jsonb_agg(to_jsonb(d) ORDER BY day), '[]'::jsonb) FROM daily d),
     'segments', (SELECT coalesce(jsonb_agg(jsonb_build_object('category',category,'label',label,'visitors',n)
         ORDER BY category, n DESC, label), '[]'::jsonb) FROM segments)
   ) INTO report FROM members;
